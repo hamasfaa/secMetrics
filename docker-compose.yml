@@ -101,6 +101,17 @@ services:
       - ./monitoring/alertmanager/alert_sink.py:/app/alert_sink.py:ro,z
     ports:
       - "5001:5001"
+    healthcheck:
+      # Image python:slim tidak punya wget/curl, jadi healthcheck-nya memakai
+      # python itu sendiri. Inilah yang memanggil handler do_GET() di
+      # alert_sink.py; tanpa healthcheck, handler itu tidak pernah terpakai.
+      test:
+        ["CMD", "python", "-c",
+         "import urllib.request; urllib.request.urlopen('http://localhost:5001')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
     networks:
       - secmetrics
 
@@ -110,7 +121,7 @@ services:
     profiles: ["tools"]
     volumes:
       - ./reports:/reports:z
-      - ./app:/src:ro,z
+      - ${SECMETRICS_SOURCE_DIR:-./app}:/src:ro,z
       - /var/run/docker.sock:/var/run/docker.sock
       - trivy_cache:/root/.cache
     networks:
@@ -122,7 +133,7 @@ services:
     profiles: ["tools"]
     volumes:
       - ./reports:/reports:z
-      - ./app:/src:ro,z
+      - ${SECMETRICS_SOURCE_DIR:-./app}:/src:ro,z
     environment:
       SEMGREP_SEND_METRICS: "off"
     networks:
@@ -134,7 +145,7 @@ services:
     profiles: ["tools"]
     volumes:
       - ./reports:/reports:z
-      - ./app:/src:ro,z
+      - ${SECMETRICS_SOURCE_DIR:-./app}:/src:ro,z
     networks:
       - secmetrics
 

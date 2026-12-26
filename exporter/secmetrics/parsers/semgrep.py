@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..models import Finding, normalize_severity, relative_path
+from ..models import Finding, ReportFormatError, normalize_severity, relative_path
 
 
 def _short_rule_id(check_id: str) -> str:
@@ -10,17 +10,15 @@ def _short_rule_id(check_id: str) -> str:
 
 
 def parse(data: Any, project: str) -> list[Finding]:
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        raise ReportFormatError("laporan Semgrep tidak punya daftar results")
+
     findings: list[Finding] = []
 
-    for result in data.get("results") or []:
+    for result in data["results"]:
         extra = result.get("extra") or {}
-        metadata = extra.get("metadata") or {}
         path = relative_path(result.get("path", ""))
         line = (result.get("start") or {}).get("line", 0)
-
-        cwe = metadata.get("cwe") or []
-        if isinstance(cwe, str):
-            cwe = [cwe]
 
         findings.append(
             Finding(
@@ -28,16 +26,10 @@ def parse(data: Any, project: str) -> list[Finding]:
                 project=project,
                 severity=normalize_severity(extra.get("severity")),
                 identifier=_short_rule_id(result.get("check_id", "")),
-                title=(extra.get("message") or "").strip()[:120],
                 target_type="code",
                 package=path,
                 installed_version=f"L{line}" if line else "",
                 fixed_version="",
-                extra={
-                    "check_id": result.get("check_id", ""),
-                    "cwe": cwe[0] if cwe else "",
-                    "confidence": str(metadata.get("confidence", "")),
-                },
             )
         )
 

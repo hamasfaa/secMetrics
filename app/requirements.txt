@@ -1,0 +1,31 @@
+# =============================================================================
+# PERINGATAN: versi di bawah ini SENGAJA usang dan mengandung CVE yang diketahui.
+# Jangan pernah menyalin file ini ke project sungguhan.
+#
+# Tujuannya supaya Trivy menghasilkan temuan NYATA (bukan simulasi), sehingga
+# dashboard punya data yang bermakna untuk demo.
+# =============================================================================
+
+# FastAPI lama -> menyeret starlette 0.14.2 yang punya CVE path traversal
+fastapi==0.65.1
+uvicorn==0.13.4
+
+# pydantic 1.6.2 -> CVE-2021-29510 (ReDoS pada tipe date/datetime, baru
+# diperbaiki di 1.8.2). Catatan: 1.8.1 justru DITOLAK fastapi 0.65.1 lewat
+# exclusion `!=1.8.1`, jadi versi rentan yang masih kompatibel adalah 1.6.2.
+pydantic==1.6.2
+
+# requests 2.19.1 -> CVE-2018-18074 (kredensial bocor saat redirect HTTPS->HTTP)
+requests==2.19.1
+
+# urllib3 1.23 -> CVE-2019-11236 (CRLF injection), CVE-2019-11324 (CA salah pakai)
+urllib3==1.23
+
+# jinja2 2.11.2 -> CVE-2020-28493 (ReDoS pada urlize)
+jinja2==2.11.2
+
+# python-multipart 0.0.5 -> CVE-2024-24762 (ReDoS, dipakai FastAPI untuk form)
+python-multipart==0.0.5
+
+# pyjwt 1.7.1 -> CVE-2022-29217 (algorithm confusion, bisa dipakai bypass auth)
+pyjwt==1.7.1

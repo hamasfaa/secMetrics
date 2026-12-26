@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..models import ComplianceCheck
+from ..models import ComplianceCheck, ReportFormatError
 
 BENCHMARK = "cis-docker"
 
@@ -15,9 +15,12 @@ def _normalize_status(raw: str | None) -> str:
 
 
 def parse(data: Any, project: str) -> list[ComplianceCheck]:
+    if not isinstance(data, dict) or not isinstance(data.get("tests"), list):
+        raise ReportFormatError("laporan Docker Bench tidak punya daftar tests")
+
     checks: list[ComplianceCheck] = []
 
-    for section in data.get("tests") or []:
+    for section in data["tests"]:
         section_label = f"{section.get('id', '?')} - {section.get('desc', 'Unknown')}"
 
         for result in section.get("results") or []:
@@ -27,10 +30,13 @@ def parse(data: Any, project: str) -> list[ComplianceCheck]:
                     project=project,
                     benchmark=BENCHMARK,
                     check_id=str(result.get("id", "?")),
-                    title=(result.get("desc") or "").strip()[:120],
                     status=_normalize_status(result.get("result")),
                     section=section_label,
                 )
             )
+
+    # Benchmark selalu menghasilkan kontrol; nol berarti audit terputus.
+    if not checks:
+        raise ReportFormatError("laporan Docker Bench tidak berisi satu pun kontrol")
 
     return checks

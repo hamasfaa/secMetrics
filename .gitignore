@@ -1,5 +1,4 @@
 reports/
-*.sarif
 
 __pycache__/
 *.py[cod]

@@ -1,0 +1,125 @@
+# =============================================================================
+# Pipeline security scanning untuk repo secMetrics itu sendiri
+# =============================================================================
+# Workflow ini memakai composite action milik repo ini juga
+# (.github/actions/secmetrics-scan). Ini bukan sekadar menghindari duplikasi:
+# kalau action-nya rusak, workflow ini yang merah lebih dulu -- sebelum ada tim
+# lain yang terkena. Perkakas yang tidak dipakai penulisnya sendiri cenderung
+# diam-diam membusuk.
+#
+# Docker Bench TIDAK ditangani action, dan itu disengaja: compliance scan
+# mengaudit HOST tempat Docker berjalan. Di CI itu VM runner yang berumur
+# beberapa menit, bukan server produksi -- jadi ia dijalankan terpisah di sini,
+# dengan nilai sebagai regression test, bukan sebagai audit.
+# =============================================================================
+
+name: Security Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Scan terjadwal WAJIB ada, bukan pelengkap. Kerentanan baru diumumkan setiap
+  # hari pada kode yang tidak berubah sama sekali; dependency yang aman hari ini
+  # bisa punya CVE critical besok.
+  schedule:
+    - cron: "0 2 * * *" # 02:00 UTC setiap hari
+  workflow_dispatch:
+
+env:
+  PROJECT_NAME: demo-api
+  IMAGE_NAME: secmetrics/demo-api:vulnerable
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Scan aplikasi contoh
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Gitleaks perlu SELURUH riwayat commit. Secret yang sudah dihapus di
+          # commit terbaru tetap bisa diambil dari riwayat, dan itu justru kasus
+          # paling berbahaya karena orang mengira sudah aman setelah menghapusnya.
+          fetch-depth: 0
+
+      - name: Build image aplikasi contoh
+        run: docker build -t "$IMAGE_NAME" ./app
+
+      # -----------------------------------------------------------------------
+      # Trivy + Semgrep + Gitleaks + export metrik, seluruhnya lewat action.
+      # -----------------------------------------------------------------------
+      - name: secMetrics scan
+        uses: ./.github/actions/secmetrics-scan
+        with:
+          project: ${{ env.PROJECT_NAME }}
+          image: ${{ env.IMAGE_NAME }}
+          source-dir: .
+          semgrep-config: p/python,p/security-audit,p/owasp-top-ten
+          pushgateway-url: ${{ secrets.PUSHGATEWAY_URL }}
+          pushgateway-user: ${{ secrets.PUSHGATEWAY_USER }}
+          pushgateway-password: ${{ secrets.PUSHGATEWAY_PASSWORD }}
+          # Aplikasi contoh memang SENGAJA rentan -- menggagalkan build karena
+          # itu justru berlawanan dengan tujuannya sebagai fixture demo.
+          fail-on-critical: "false"
+
+  # ---------------------------------------------------------------------------
+  compliance:
+    name: CIS Docker Benchmark
+    runs-on: ubuntu-latest
+    # Terpisah dari job scan supaya kegagalannya tidak menghalangi metrik
+    # kerentanan terkirim.
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Docker Bench
+        run: |
+          mkdir -p reports
+          docker run --rm \
+            --net host --pid host --userns host \
+            --cap-add audit_control \
+            -v /etc:/etc:ro \
+            -v /var/lib:/var/lib:ro \
+            -v /var/run/docker.sock:/var/run/docker.sock:ro \
+            -v "$PWD/reports:/reports" \
+            --label docker_bench_security \
+            docker/docker-bench-security -b -l /reports/docker-bench-docker-host.log
+
+      - name: Export skor kepatuhan
+        env:
+          PUSHGATEWAY_URL: ${{ secrets.PUSHGATEWAY_URL }}
+          PUSHGATEWAY_USER: ${{ secrets.PUSHGATEWAY_USER }}
+          PUSHGATEWAY_PASSWORD: ${{ secrets.PUSHGATEWAY_PASSWORD }}
+        run: |
+          docker build -q -t secmetrics/exporter:ci ./exporter
+
+          # Tanpa Pushgateway, skornya tetap tercetak di log run ini.
+          if [ -n "$PUSHGATEWAY_URL" ]; then
+            MODE=(--gateway "$PUSHGATEWAY_URL")
+          else
+            MODE=(--dry-run)
+          fi
+
+          docker run --rm --network host \
+            -e PUSHGATEWAY_USER -e PUSHGATEWAY_PASSWORD \
+            -v "$PWD/reports:/reports:ro" \
+            secmetrics/exporter:ci \
+              --tool docker-bench \
+              --input /reports/docker-bench-docker-host.log.json \
+              --project docker-host \
+              "${MODE[@]}" | sed -n '1,5p'
+
+      - name: Simpan laporan kepatuhan
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compliance-report-${{ github.run_number }}
+          path: reports/
+          retention-days: 30

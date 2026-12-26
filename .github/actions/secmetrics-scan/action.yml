@@ -1,0 +1,267 @@
+# =============================================================================
+# secMetrics Scan - composite GitHub Action
+# =============================================================================
+# Inilah satu-satunya hal yang perlu dipasang tim lain di pipeline mereka.
+# Mereka TIDAK perlu meng-clone repo secMetrics, tidak perlu menyalin script,
+# dan tidak perlu memindahkan aplikasinya ke mana pun.
+#
+# Pemakaian minimal di repo aplikasi mereka:
+#
+#   - uses: hamasfaa/secMetrics/.github/actions/secmetrics-scan@main
+#     with:
+#       project: api-pembayaran
+#       image: ghcr.io/perusahaan/api-pembayaran:${{ github.sha }}
+#       pushgateway-url: ${{ secrets.SECMETRICS_PUSHGATEWAY_URL }}
+#       pushgateway-user: ${{ secrets.SECMETRICS_PUSHGATEWAY_USER }}
+#       pushgateway-password: ${{ secrets.SECMETRICS_PUSHGATEWAY_PASSWORD }}
+#
+# CATATAN: agar Gitleaks bisa memeriksa SELURUH riwayat commit, langkah
+# checkout di pipeline mereka harus memakai `fetch-depth: 0`.
+# =============================================================================
+
+name: secMetrics Security Scan
+description: >-
+  Jalankan Trivy, Semgrep, dan Gitleaks, normalkan hasilnya menjadi metrik
+  Prometheus, lalu kirim ke Pushgateway secMetrics.
+author: hamasfaa
+
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  project:
+    description: "Label `project` pada seluruh metrik. Menjadi dropdown di dashboard."
+    required: true
+
+  image:
+    description: >-
+      Image container yang dipindai Trivy. Kosongkan untuk melewati scan image
+      (mis. kalau repo ini hanya berisi source code tanpa container).
+    required: false
+    default: ""
+
+  source-dir:
+    description: "Direktori source code untuk Semgrep & Gitleaks."
+    required: false
+    default: "."
+
+  tools:
+    description: "Daftar tool yang dijalankan, dipisah koma: trivy,semgrep,gitleaks"
+    required: false
+    default: "trivy,semgrep,gitleaks"
+
+  semgrep-config:
+    description: >-
+      Ruleset Semgrep, dipisah koma. `p/default` mencakup semua bahasa.
+      Untuk fokus: p/python, p/javascript, p/golang, p/security-audit.
+    required: false
+    default: "p/default"
+
+  pushgateway-url:
+    description: >-
+      Alamat Pushgateway secMetrics. Kalau kosong, scan tetap berjalan dan
+      hasilnya tetap muncul di log + artifact, hanya tidak dikirim ke dashboard.
+    required: false
+    default: ""
+
+  pushgateway-user:
+    description: "Username basic auth Pushgateway."
+    required: false
+    default: ""
+
+  pushgateway-password:
+    description: "Password basic auth Pushgateway."
+    required: false
+    default: ""
+
+  exporter-image:
+    description: "Image exporter secMetrics."
+    required: false
+    default: "ghcr.io/hamasfaa/secmetrics-exporter:latest"
+
+  fail-on-critical:
+    description: >-
+      "true" = gagalkan job bila ada kerentanan CRITICAL yang SUDAH ADA
+      perbaikannya. Sengaja mengabaikan yang belum ada patch-nya: memblokir
+      rilis tanpa memberi jalan keluar hanya akan membuat kebijakan ini
+      di-bypass orang yang dikejar tenggat.
+    required: false
+    default: "false"
+
+  upload-artifact:
+    description: "Unggah folder laporan sebagai artifact."
+    required: false
+    default: "true"
+
+outputs:
+  reports-path:
+    description: "Path folder berisi output JSON mentah seluruh scanner."
+    value: ${{ steps.setup.outputs.reports }}
+
+runs:
+  using: composite
+  steps:
+    # -------------------------------------------------------------------------
+    - name: Siapkan folder laporan
+      id: setup
+      shell: bash
+      run: |
+        REPORTS="${RUNNER_TEMP}/secmetrics-reports"
+        mkdir -p "$REPORTS"
+        echo "reports=$REPORTS" >> "$GITHUB_OUTPUT"
+        echo "SECMETRICS_REPORTS=$REPORTS" >> "$GITHUB_ENV"
+        echo "SECMETRICS_SRC=$(cd "${{ inputs.source-dir }}" && pwd)" >> "$GITHUB_ENV"
+
+    # -------------------------------------------------------------------------
+    - name: Siapkan exporter
+      shell: bash
+      run: |
+        # Coba pakai image yang sudah dipublikasikan. Kalau belum tersedia
+        # (mis. fork yang belum menjalankan workflow publish), bangun dari
+        # source milik action ini -- sehingga action tetap berfungsi tanpa
+        # ketergantungan pada registry.
+        if docker pull -q "${{ inputs.exporter-image }}" 2>/dev/null; then
+          echo "SECMETRICS_EXPORTER=${{ inputs.exporter-image }}" >> "$GITHUB_ENV"
+        else
+          echo "Image exporter tidak tersedia, membangun dari source action."
+          docker build -q -t secmetrics/exporter:local \
+            "${{ github.action_path }}/../../../exporter"
+          echo "SECMETRICS_EXPORTER=secmetrics/exporter:local" >> "$GITHUB_ENV"
+        fi
+
+    # -------------------------------------------------------------------------
+    - name: Trivy — kerentanan dependency & base image
+      if: contains(inputs.tools, 'trivy') && inputs.image != ''
+      shell: bash
+      run: |
+        docker run --rm \
+          -v /var/run/docker.sock:/var/run/docker.sock \
+          -v "${SECMETRICS_REPORTS}:/reports" \
+          aquasec/trivy:0.72.0 image \
+            --scanners vuln \
+            --format json \
+            --output "/reports/trivy-${{ inputs.project }}.json" \
+            --exit-code 0 \
+            --quiet \
+            "${{ inputs.image }}"
+
+    # -------------------------------------------------------------------------
+    - name: Semgrep — pola berbahaya di kode
+      if: contains(inputs.tools, 'semgrep')
+      shell: bash
+      run: |
+        CONFIGS=""
+        IFS=',' read -ra ITEMS <<< "${{ inputs.semgrep-config }}"
+        for c in "${ITEMS[@]}"; do CONFIGS="$CONFIGS --config $(echo "$c" | xargs)"; done
+
+        # `|| true`: Semgrep keluar dengan kode 1 saat menemukan sesuatu, dan
+        # menemukan sesuatu adalah hasil yang diharapkan di sini. Keputusan
+        # memblokir rilis ditangani terpisah oleh fail-on-critical.
+        docker run --rm \
+          -e SEMGREP_SEND_METRICS=off \
+          -v "${SECMETRICS_SRC}:/src:ro" \
+          -v "${SECMETRICS_REPORTS}:/reports" \
+          semgrep/semgrep:1.171.0 semgrep scan \
+            $CONFIGS \
+            --json \
+            --output "/reports/semgrep-${{ inputs.project }}.json" \
+            --metrics=off \
+            --quiet \
+            /src || true
+
+    # -------------------------------------------------------------------------
+    - name: Gitleaks — kredensial di riwayat commit
+      if: contains(inputs.tools, 'gitleaks')
+      shell: bash
+      run: |
+        # Subcommand `git` menelusuri SELURUH riwayat commit, bukan hanya
+        # snapshot terakhir. Secret yang sudah dihapus di commit terbaru tetap
+        # bisa diambil dari riwayat -- justru itu kasus paling berbahaya,
+        # karena orang mengira sudah aman setelah menghapusnya.
+        #
+        # Butuh `fetch-depth: 0` pada langkah checkout. Kalau riwayatnya
+        # dangkal, jatuh ke mode `dir` agar tetap memberi hasil.
+        MODE=git
+        if [ "$(git -C "${SECMETRICS_SRC}" rev-parse --is-shallow-repository 2>/dev/null)" != "false" ]; then
+          echo "::warning::Riwayat git dangkal atau bukan repo git; Gitleaks jatuh ke mode 'dir'." \
+               "Tambahkan 'fetch-depth: 0' pada actions/checkout untuk memindai seluruh riwayat."
+          MODE=dir
+        fi
+
+        docker run --rm \
+          -v "${SECMETRICS_SRC}:/repo:ro" \
+          -v "${SECMETRICS_REPORTS}:/reports" \
+          zricethezav/gitleaks:v8.30.1 "$MODE" \
+            --report-format json \
+            --report-path "/reports/gitleaks-${{ inputs.project }}.json" \
+            --exit-code 0 \
+            --no-banner \
+            /repo
+
+    # -------------------------------------------------------------------------
+    - name: Kirim metrik ke secMetrics
+      shell: bash
+      env:
+        PUSHGATEWAY_USER: ${{ inputs.pushgateway-user }}
+        PUSHGATEWAY_PASSWORD: ${{ inputs.pushgateway-password }}
+      run: |
+        PUSH_ARGS=()
+        if [ -n "${{ inputs.pushgateway-url }}" ]; then
+          PUSH_ARGS+=(--gateway "${{ inputs.pushgateway-url }}")
+        else
+          echo "::notice::pushgateway-url kosong -- hasil hanya ditampilkan di log dan artifact."
+          PUSH_ARGS+=(--dry-run)
+        fi
+
+        FAILED=0
+        for tool in trivy semgrep gitleaks; do
+          # Lewati hanya tool yang memang tidak diminta. Laporan yang hilang dari
+          # tool yang diminta tetap diteruskan, agar tercatat sebagai scan gagal.
+          [[ "${{ inputs.tools }}" == *"$tool"* ]] || continue
+          if [ "$tool" = trivy ] && [ -z "${{ inputs.image }}" ]; then continue; fi
+
+          # Kredensial diteruskan lewat environment, bukan argumen CLI --
+          # argumen terlihat di `ps` dan sering ikut terekam di log runner.
+          docker run --rm --network host \
+            -e PUSHGATEWAY_USER -e PUSHGATEWAY_PASSWORD \
+            -v "${SECMETRICS_REPORTS}:/reports:ro" \
+            "${SECMETRICS_EXPORTER}" \
+              --tool "$tool" \
+              --input "/reports/${tool}-${{ inputs.project }}.json" \
+              --project "${{ inputs.project }}" \
+              "${PUSH_ARGS[@]}" | sed -n '1,20p' || FAILED=1
+        done
+        # `sed`, bukan `head`: head menutup pipe lebih awal, dan dengan pipefail
+        # itu bisa menggagalkan step meski exporter berhasil.
+        exit "$FAILED"
+
+    # -------------------------------------------------------------------------
+    - name: Unggah laporan sebagai artifact
+      if: ${{ always() && inputs.upload-artifact == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: secmetrics-${{ inputs.project }}-${{ github.run_number }}
+        path: ${{ env.SECMETRICS_REPORTS }}
+        retention-days: 30
+        if-no-files-found: warn
+
+    # -------------------------------------------------------------------------
+    # Policy gate dijalankan PALING AKHIR, dan itu disengaja: metrik sudah
+    # terkirim dan laporan sudah terunggah sebelum job berpotensi gagal.
+    # Kalau gate ditaruh di awal, setiap pelanggaran kebijakan ikut menghapus
+    # datanya -- persis saat data itu paling dibutuhkan.
+    # -------------------------------------------------------------------------
+    - name: Policy gate — blokir bila ada CRITICAL yang sudah ada fix-nya
+      if: ${{ inputs.fail-on-critical == 'true' && inputs.image != '' }}
+      shell: bash
+      run: |
+        docker run --rm \
+          -v /var/run/docker.sock:/var/run/docker.sock \
+          aquasec/trivy:0.72.0 image \
+            --scanners vuln \
+            --severity CRITICAL \
+            --ignore-unfixed \
+            --exit-code 1 \
+            --quiet \
+            "${{ inputs.image }}"

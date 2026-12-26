@@ -23,7 +23,6 @@ def build_registry(
     project: str,
     tool: str,
     detail_limit: int = DEFAULT_DETAIL_LIMIT,
-    scan_success: bool = True,
 ) -> CollectorRegistry:
     registry = CollectorRegistry()
 
@@ -92,14 +91,7 @@ def build_registry(
         "1 jika scan berjalan dan berhasil di-parse, 0 jika gagal.",
         ["project", "tool"],
         registry=registry,
-    ).labels(project, tool).set(1 if scan_success else 0)
-
-    Gauge(
-        f"{NAMESPACE}_findings_reported",
-        "Jumlah total temuan yang di-parse dari output scanner.",
-        ["project", "tool"],
-        registry=registry,
-    ).labels(project, tool).set(len(findings))
+    ).labels(project, tool).set(1)
 
     if detail_limit > 0 and findings:
         info = Gauge(
@@ -123,10 +115,11 @@ def build_registry(
             findings,
             key=lambda f: (-SEVERITY_WEIGHTS.get(f.severity, 1), not f.is_fixable),
         )
-        seen: set[tuple[str, str]] = set()
+        seen: set[tuple[str, str, str]] = set()
         emitted = 0
         for f in ranked:
-            key = (f.identifier, f.package)
+            # Versi/baris ikut jadi kunci: dua secret di file yang sama = dua temuan.
+            key = (f.identifier, f.package, f.installed_version)
             if key in seen:
                 continue
             seen.add(key)
@@ -149,6 +142,18 @@ def build_registry(
     return registry
 
 
+def build_failure_registry(project: str, tool: str) -> CollectorRegistry:
+    """Hanya scan_success=0: tanpa angka temuan dan tanpa timestamp baru."""
+    registry = CollectorRegistry()
+    Gauge(
+        f"{NAMESPACE}_scan_success",
+        "1 jika scan berjalan dan berhasil di-parse, 0 jika gagal.",
+        ["project", "tool"],
+        registry=registry,
+    ).labels(project, tool).set(0)
+    return registry
+
+
 COMPLIANCE_STATUSES = ("pass", "warn", "info", "note")
 
 
@@ -158,7 +163,6 @@ def build_compliance_registry(
     tool: str,
     benchmark: str,
     detail_limit: int = DEFAULT_DETAIL_LIMIT,
-    scan_success: bool = True,
 ) -> CollectorRegistry:
     registry = CollectorRegistry()
 
@@ -182,15 +186,6 @@ def build_compliance_registry(
                 by_section_status.get((section, status), 0)
             )
 
-    totals = Gauge(
-        f"{NAMESPACE}_compliance_checks_total_by_status",
-        "Jumlah kontrol benchmark per status, seluruh section.",
-        ["project", "tool", "benchmark", "status"],
-        registry=registry,
-    )
-    for status in COMPLIANCE_STATUSES:
-        totals.labels(project, tool, benchmark, status).set(by_status.get(status, 0))
-
     scored = by_status.get("pass", 0) + by_status.get("warn", 0)
     score = 100.0 * by_status.get("pass", 0) / scored if scored else 0.0
 
@@ -201,15 +196,6 @@ def build_compliance_registry(
         ["project", "tool", "benchmark"],
         registry=registry,
     ).labels(project, tool, benchmark).set(score)
-
-    Gauge(
-        f"{NAMESPACE}_compliance_checks_evaluated",
-        "Jumlah kontrol yang bisa dinilai otomatis (pass + warn). Menjadi "
-        "pembagi skor, dan berguna untuk memastikan skor tidak dihitung dari "
-        "sampel yang terlalu kecil.",
-        ["project", "tool", "benchmark"],
-        registry=registry,
-    ).labels(project, tool, benchmark).set(scored)
 
     Gauge(
         f"{NAMESPACE}_scan_timestamp_seconds",
@@ -223,7 +209,7 @@ def build_compliance_registry(
         "1 jika scan berjalan dan berhasil di-parse, 0 jika gagal.",
         ["project", "tool"],
         registry=registry,
-    ).labels(project, tool).set(1 if scan_success else 0)
+    ).labels(project, tool).set(1)
 
     if detail_limit > 0:
         failed = Gauge(

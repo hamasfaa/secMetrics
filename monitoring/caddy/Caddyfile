@@ -1,0 +1,59 @@
+# =============================================================================
+# Reverse proxy ber-autentikasi di depan Pushgateway
+# =============================================================================
+# Pushgateway TIDAK punya autentikasi bawaan. Begitu ia dijangkau dari internet
+# supaya CI runner bisa mengirim metrik, siapa pun yang menemukan alamatnya
+# bisa:
+#
+#   - MEMBACA seluruh daftar kerentanan Anda -- peta serangan yang lengkap;
+#   - MENIMPA metrik dengan angka "0 critical" untuk menutupi jejak.
+#
+# Yang kedua lebih berbahaya, karena dashboard akan tampak tenang justru saat
+# Anda paling perlu waspada.
+#
+# File ini menutup celah itu. Caddy juga otomatis mengurus sertifikat TLS dari
+# Let's Encrypt begitu diberi nama domain sungguhan -- kredensial basic auth
+# lewat HTTP polos sama saja dengan tanpa autentikasi.
+# =============================================================================
+
+{
+	# Matikan admin API: tidak dibutuhkan, dan satu port terbuka lebih sedikit.
+	admin off
+}
+
+# -----------------------------------------------------------------------------
+# PRODUKSI: ganti dengan domain Anda sendiri. Caddy akan otomatis menerbitkan
+# dan memperbarui sertifikat TLS.
+#
+#     secmetrics.perusahaan.com {
+#         basic_auth { ... }
+#         reverse_proxy pushgateway:9091
+#     }
+#
+# Baris di bawah memakai :9092 tanpa TLS agar bisa diuji di localhost.
+# -----------------------------------------------------------------------------
+:9092 {
+	basic_auth {
+		# Hash bcrypt, bukan password polos. Buat dengan:
+		#     docker run --rm caddy:2.10-alpine caddy hash-password --plaintext 'password-anda'
+		#
+		# Nilainya diambil dari environment supaya hash tidak ikut ter-commit.
+		{$SECMETRICS_CI_USER} {$SECMETRICS_CI_PASSWORD_HASH}
+	}
+
+	reverse_proxy pushgateway:9091
+
+	# Catatan: kredensial ini memberi akses BACA sekaligus TULIS. Kalau CI
+	# hanya perlu mengirim, endpoint baca (/metrics) bisa ditutup terpisah:
+	#
+	#     @baca method GET
+	#     respond @baca 403
+	#
+	# Prometheus tetap bisa men-scrape lewat jaringan internal Docker, tanpa
+	# melewati proxy ini sama sekali.
+
+	log {
+		output stdout
+		format console
+	}
+}

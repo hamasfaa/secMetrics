@@ -2,38 +2,56 @@
   "uid": "secmetrics-overview",
   "title": "secMetrics — Security Overview",
   "description": "Postur keamanan gabungan dari seluruh security scanner. Setiap panel punya deskripsi; arahkan kursor ke ikon (i) di pojok panel untuk membaca alasan pemilihan metrik dan query-nya.",
-  "tags": ["security", "devsecops"],
+  "tags": [
+    "security",
+    "devsecops"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
   "editable": true,
   "graphTooltip": 1,
   "refresh": "1m",
-  "time": { "from": "now-3h", "to": "now" },
+  "time": {
+    "from": "now-3h",
+    "to": "now"
+  },
   "templating": {
     "list": [
       {
         "name": "project",
         "label": "Project",
         "type": "query",
-        "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "secmetrics-prometheus"
+        },
         "query": "label_values(secmetrics_scan_success, project)",
         "refresh": 2,
         "includeAll": true,
         "multi": true,
-        "current": { "text": "All", "value": "$__all" },
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
         "sort": 1
       },
       {
         "name": "tool",
         "label": "Tool",
         "type": "query",
-        "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "secmetrics-prometheus"
+        },
         "query": "label_values(secmetrics_scan_success, tool)",
         "refresh": 2,
         "includeAll": true,
         "multi": true,
-        "current": { "text": "All", "value": "$__all" },
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
         "sort": 1
       }
     ]
@@ -44,8 +62,16 @@
       "type": "stat",
       "title": "Critical",
       "description": "Jumlah temuan critical dari seluruh tool.\n\nPromQL: sum(secmetrics_vulnerabilities{severity=\"critical\"})\n\nAngka ini yang menentukan apakah rilis boleh jalan atau tidak. Nilai > 0 langsung berwarna merah — tidak ada zona 'agak aman' untuk critical.",
-      "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
-      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 0
+      },
       "targets": [
         {
           "refId": "A",
@@ -56,7 +82,13 @@
         }
       ],
       "options": {
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "colorMode": "background",
         "graphMode": "none",
         "textMode": "auto",
@@ -67,13 +99,21 @@
         "defaults": {
           "unit": "short",
           "decimals": 0,
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "dark-red", "value": 1 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "dark-red",
+                "value": 1
+              }
             ]
           }
         },
@@ -85,8 +125,16 @@
       "type": "stat",
       "title": "High",
       "description": "PromQL: sum(secmetrics_vulnerabilities{severity=\"high\"})\n\nAmbang batasnya lebih longgar dari critical: beberapa temuan high biasanya dapat ditoleransi sementara, tapi lebih dari 20 menandakan base image atau dependency yang sudah terlalu tertinggal.",
-      "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
-      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 0
+      },
       "targets": [
         {
           "refId": "A",
@@ -97,7 +145,13 @@
         }
       ],
       "options": {
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "colorMode": "background",
         "graphMode": "none",
         "textMode": "auto",
@@ -108,14 +162,25 @@
         "defaults": {
           "unit": "short",
           "decimals": 0,
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "orange", "value": 1 },
-              { "color": "red", "value": 20 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 20
+              }
             ]
           }
         },
@@ -127,8 +192,16 @@
       "type": "stat",
       "title": "Medium",
       "description": "PromQL: sum(secmetrics_vulnerabilities{severity=\"medium\"})\n\nDitampilkan sebagai konteks, bukan pemicu tindakan. Warnanya sengaja netral supaya tidak bersaing memperebutkan perhatian dengan critical/high.",
-      "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
-      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 0
+      },
       "targets": [
         {
           "refId": "A",
@@ -139,7 +212,13 @@
         }
       ],
       "options": {
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "colorMode": "value",
         "graphMode": "none",
         "textMode": "auto",
@@ -150,9 +229,20 @@
         "defaults": {
           "unit": "short",
           "decimals": 0,
-          "color": { "mode": "fixed", "fixedColor": "yellow" },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "yellow"
+          },
           "mappings": [],
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "yellow", "value": null }] }
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "yellow",
+                "value": null
+              }
+            ]
+          }
         },
         "overrides": []
       }
@@ -162,8 +252,16 @@
       "type": "stat",
       "title": "Low",
       "description": "PromQL: sum(secmetrics_vulnerabilities{severity=\"low\"})",
-      "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
-      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 0
+      },
       "targets": [
         {
           "refId": "A",
@@ -174,7 +272,13 @@
         }
       ],
       "options": {
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "colorMode": "value",
         "graphMode": "none",
         "textMode": "auto",
@@ -185,9 +289,20 @@
         "defaults": {
           "unit": "short",
           "decimals": 0,
-          "color": { "mode": "fixed", "fixedColor": "text" },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
           "mappings": [],
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "text", "value": null }] }
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
         },
         "overrides": []
       }
@@ -197,8 +312,16 @@
       "type": "stat",
       "title": "Skor Risiko",
       "description": "PromQL: sum(secmetrics_risk_score)\n\nSatu angka berbobot (critical=100, high=10, medium=3, low=1).\n\nKenapa perlu: '2 critical, 63 high, 80 medium' sulit dibandingkan antar-minggu. Satu angka langsung menjawab 'membaik atau memburuk?'. Angka ini untuk melihat TREN; untuk TINDAKAN tetap pakai breakdown per severity di sebelah kiri.",
-      "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
-      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 0
+      },
       "targets": [
         {
           "refId": "A",
@@ -209,7 +332,13 @@
         }
       ],
       "options": {
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "colorMode": "value",
         "graphMode": "area",
         "textMode": "auto",
@@ -220,14 +349,25 @@
         "defaults": {
           "unit": "short",
           "decimals": 0,
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "orange", "value": 200 },
-              { "color": "red", "value": 1000 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 200
+              },
+              {
+                "color": "red",
+                "value": 1000
+              }
             ]
           }
         },
@@ -239,8 +379,16 @@
       "type": "stat",
       "title": "Scan terakhir",
       "description": "PromQL: time() - max(secmetrics_scan_timestamp_seconds)\n\nPANEL PALING PENTING DI BARIS INI, meski terlihat paling membosankan.\n\nPushgateway menahan nilai terakhir SELAMANYA. Kalau pipeline scan mati tiga hari lalu, semua angka di atas tetap tampil rapi dan terlihat 'segar' — padahal basi. Dashboard keamanan yang basi lebih berbahaya daripada tidak punya dashboard sama sekali, karena menciptakan rasa aman yang keliru.\n\nPanel ini yang membedakan 'aman' dari 'tidak ada yang memeriksa'.",
-      "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
-      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 0
+      },
       "targets": [
         {
           "refId": "A",
@@ -251,7 +399,13 @@
         }
       ],
       "options": {
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "colorMode": "background",
         "graphMode": "none",
         "textMode": "auto",
@@ -262,14 +416,25 @@
         "defaults": {
           "unit": "s",
           "decimals": 0,
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "orange", "value": 86400 },
-              { "color": "red", "value": 259200 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 86400
+              },
+              {
+                "color": "red",
+                "value": 259200
+              }
             ]
           }
         },
@@ -281,8 +446,16 @@
       "type": "timeseries",
       "title": "Tren temuan per severity",
       "description": "PromQL: sum by (severity) (secmetrics_vulnerabilities)\n\nINI ALASAN UTAMA MEMAKAI PROMETHEUS, bukan sekadar membaca file JSON.\n\nOutput scanner hanya menjawab 'berapa temuan hari ini'. Deret waktu menjawab pertanyaan yang jauh lebih berguna: 'apakah utang keamanan kita membaik atau memburuk?'.\n\nGaris ini berbentuk tangga (bukan kurva halus) karena angkanya hanya berubah saat scan dijalankan. Setelah otomasi di Milestone 6, setiap commit akan meninggalkan satu titik data — dan lonjakan mendadak langsung terlihat berasal dari perubahan mana.",
-      "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
-      "gridPos": { "h": 9, "w": 16, "x": 0, "y": 4 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 16,
+        "x": 0,
+        "y": 4
+      },
       "targets": [
         {
           "refId": "A",
@@ -298,15 +471,23 @@
           "displayMode": "table",
           "placement": "right",
           "showLegend": true,
-          "calcs": ["lastNotNull", "max"]
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
         },
-        "tooltip": { "mode": "multi", "sort": "desc" }
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "fieldConfig": {
         "defaults": {
           "unit": "short",
           "decimals": 0,
-          "color": { "mode": "palette-classic" },
+          "color": {
+            "mode": "palette-classic"
+          },
           "custom": {
             "drawStyle": "line",
             "lineInterpolation": "stepAfter",
@@ -315,31 +496,89 @@
             "showPoints": "auto",
             "pointSize": 5,
             "spanNulls": true,
-            "stacking": { "mode": "none", "group": "A" },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
             "axisPlacement": "auto",
             "gradientMode": "opacity"
           }
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "critical" },
-            "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "dark-red" } }]
+            "matcher": {
+              "id": "byName",
+              "options": "critical"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-red"
+                }
+              }
+            ]
           },
           {
-            "matcher": { "id": "byName", "options": "high" },
-            "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } }]
+            "matcher": {
+              "id": "byName",
+              "options": "high"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
           },
           {
-            "matcher": { "id": "byName", "options": "medium" },
-            "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "orange" } }]
+            "matcher": {
+              "id": "byName",
+              "options": "medium"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
           },
           {
-            "matcher": { "id": "byName", "options": "low" },
-            "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "yellow" } }]
+            "matcher": {
+              "id": "byName",
+              "options": "low"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
           },
           {
-            "matcher": { "id": "byName", "options": "unknown" },
-            "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "text" } }]
+            "matcher": {
+              "id": "byName",
+              "options": "unknown"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
           }
         ]
       }
@@ -349,8 +588,16 @@
       "type": "piechart",
       "title": "Asal temuan",
       "description": "PromQL: sum by (target_type) (secmetrics_vulnerabilities)\n\nPanel ini menjawab 'siapa yang harus mengerjakan?', bukan sekadar 'berapa banyak'. Setiap jenis punya jalur perbaikan yang berbeda:\n\n  os      -> paket sistem dari base image. Diperbaiki dengan MENGGANTI BASE IMAGE. Satu perubahan kecil sering menghapus ratusan temuan sekaligus.\n  library -> dependency aplikasi. Diperbaiki dengan MENAIKKAN VERSI di requirements.txt, satu per satu, dan berisiko memutus kompatibilitas.\n  code    -> pola berbahaya di kode sendiri (Semgrep). Diperbaiki dengan menulis ulang kodenya; tidak ada versi yang bisa dinaikkan.\n  secret  -> kredensial ter-commit (Gitleaks). Menghapus barisnya TIDAK CUKUP — kredensialnya harus dirotasi, karena sudah dianggap bocor.\n\nEmpat jalur kerja berbeda, sering empat orang berbeda. Angka total tanpa pembedaan ini tidak bisa ditindaklanjuti.",
-      "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
-      "gridPos": { "h": 9, "w": 8, "x": 16, "y": 4 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 16,
+        "y": 4
+      },
       "targets": [
         {
           "refId": "A",
@@ -362,23 +609,45 @@
         }
       ],
       "options": {
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "pieType": "donut",
-        "displayLabels": ["percent"],
+        "displayLabels": [
+          "percent"
+        ],
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
           "showLegend": true,
-          "values": ["value", "percent"]
+          "values": [
+            "value",
+            "percent"
+          ]
         },
-        "tooltip": { "mode": "single", "sort": "none" }
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
       },
       "fieldConfig": {
         "defaults": {
           "unit": "short",
           "decimals": 0,
-          "color": { "mode": "palette-classic" },
-          "custom": { "hideFrom": { "legend": false, "tooltip": false, "viz": false } }
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
         },
         "overrides": []
       }
@@ -388,8 +657,16 @@
       "type": "bargauge",
       "title": "Temuan per tool",
       "description": "PromQL: sum by (tool) (secmetrics_vulnerabilities)\n\nTiga tool, tiga sumber risiko yang sama sekali berbeda:\n\n  trivy    -> kerentanan pada paket yang KITA PAKAI (dependency & base image)\n  semgrep  -> pola berbahaya pada kode yang KITA TULIS\n  gitleaks -> kredensial yang tanpa sengaja ikut ter-commit\n\nTidak ada satu pun yang bisa menggantikan yang lain. Dependency sempurna tidak menolong kalau kodenya memanggil eval() pada input user; kode sempurna tidak menolong kalau kunci AWS-nya ada di dalam repo.\n\nPerhatikan juga selisih JUMLAHNYA: Trivy menghasilkan ratusan temuan, Semgrep dan Gitleaks hanya belasan. Itu bukan berarti dua yang terakhir kurang penting — satu private key yang bocor lebih mendesak daripada 100 CVE medium di paket OS. Inilah sebabnya panel severity dan panel 'Secret terekspos' dipisahkan dari angka total.",
-      "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
-      "gridPos": { "h": 8, "w": 10, "x": 0, "y": 13 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 13
+      },
       "targets": [
         {
           "refId": "A",
@@ -401,7 +678,13 @@
         }
       ],
       "options": {
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "displayMode": "gradient",
         "orientation": "horizontal",
         "showUnfilled": true,
@@ -414,9 +697,86 @@
           "unit": "short",
           "decimals": 0,
           "min": 0,
-          "color": { "mode": "continuous-BlYlRd" },
+          "color": {
+            "mode": "continuous-BlYlRd"
+          },
           "mappings": [],
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Bisa ditindaklanjuti",
+      "description": "PromQL: sum(secmetrics_vulnerabilities_fixable)\n\nJumlah ABSOLUT temuan yang sudah tersedia perbaikannya -- pekerjaan yang betul-betul bisa diselesaikan hari ini.\n\nKenapa angka absolut ini perlu, padahal sudah ada gauge persentase di sebelahnya: rasio bisa menyesatkan saat dipakai membandingkan dua sistem. Base image yang sudah di-hardening justru punya RASIO patch rendah -- bukan karena buruk, melainkan karena semua yang bisa diperbaiki sudah diperbaiki, menyisakan kerentanan yang memang belum ada patch-nya dari siapa pun.\n\nContoh nyata dari demo di project ini (jalankan ./scripts/demo.sh):\n  demo-api-vulnerable : 182 temuan, 110 bisa dikerjakan\n  demo-api-hardened   : 196 temuan,  23 bisa dikerjakan\n\nTotal temuan NAIK, tapi beban kerja nyata TURUN 79%. Angka inilah yang mestinya dipakai menilai kemajuan, bukan total mentah.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 5,
+        "x": 8,
+        "y": 13
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "sum(secmetrics_vulnerabilities_fixable{project=~\"$project\", tool=~\"$tool\"})",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 25
+              },
+              {
+                "color": "orange",
+                "value": 100
+              }
+            ]
+          }
         },
         "overrides": []
       }
@@ -426,8 +786,16 @@
       "type": "gauge",
       "title": "Patch dependency tersedia",
       "description": "PromQL:\n  100 * sum(secmetrics_vulnerabilities_fixable{tool=\"trivy\"})\n       / sum(secmetrics_vulnerabilities{tool=\"trivy\"})\n\nPersentase kerentanan dependency yang sudah tersedia versi perbaikannya dari vendor.\n\nIni metrik pengambilan keputusan, bukan metrik teknis. Backlog 182 temuan terasa mustahil dikerjakan. Tapi kalau 60% di antaranya sudah punya fix, sebagian besar bisa selesai hari ini hanya dengan menaikkan versi — sisanya baru butuh mitigasi. Menggabungkan keduanya dalam satu angka membuat tim menyerah sebelum mulai.\n\nAngka rendah justru sinyal berbeda: banyak kerentanan tanpa patch, yang berarti pilihan base image-nya yang bermasalah.\n\nCATATAN: panel ini SENGAJA dikunci ke tool=trivy dan mengabaikan filter Tool di atas. 'Tersedia patch dari vendor' hanya bermakna untuk kerentanan dependency. Temuan Semgrep dan Gitleaks selalu bisa diperbaiki (tinggal ubah kode / rotasi kredensial), jadi memasukkannya ke pembagian ini hanya akan mengencerkan angkanya tanpa menambah informasi.",
-      "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
-      "gridPos": { "h": 8, "w": 7, "x": 10, "y": 13 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 13,
+        "y": 13
+      },
       "targets": [
         {
           "refId": "A",
@@ -438,7 +806,13 @@
         }
       ],
       "options": {
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "showThresholdLabels": false,
         "showThresholdMarkers": true,
         "orientation": "auto"
@@ -449,14 +823,25 @@
           "min": 0,
           "max": 100,
           "decimals": 1,
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "red", "value": null },
-              { "color": "orange", "value": 40 },
-              { "color": "green", "value": 70 }
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 40
+              },
+              {
+                "color": "green",
+                "value": 70
+              }
             ]
           }
         },
@@ -468,8 +853,16 @@
       "type": "stat",
       "title": "Secret terekspos",
       "description": "PromQL: sum(secmetrics_vulnerabilities{tool=\"gitleaks\"})\n\nDipisahkan dari angka lain karena sifatnya berbeda secara fundamental.\n\nCVE adalah RISIKO — belum tentu dieksploitasi. Secret yang ter-commit adalah KEBOCORAN yang sudah terjadi. Begitu kredensial masuk ke repo, ia harus dianggap sudah bocor, bahkan bila repo-nya privat: ia tersimpan di riwayat git setiap orang yang pernah clone, di cache CI, dan di backup.\n\nKarena itu 'menghapus barisnya lalu commit' TIDAK menyelesaikan masalah — kredensialnya wajib DIROTASI. Angka ini harus selalu nol; nilai berapa pun di atas nol adalah insiden, bukan backlog.",
-      "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
-      "gridPos": { "h": 8, "w": 7, "x": 17, "y": 13 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 5,
+        "x": 19,
+        "y": 13
+      },
       "targets": [
         {
           "refId": "A",
@@ -480,7 +873,13 @@
         }
       ],
       "options": {
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "colorMode": "background",
         "graphMode": "none",
         "textMode": "auto",
@@ -491,13 +890,21 @@
         "defaults": {
           "unit": "short",
           "decimals": 0,
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "dark-red", "value": 1 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "dark-red",
+                "value": 1
+              }
             ]
           }
         },
@@ -509,8 +916,16 @@
       "type": "table",
       "title": "Temuan paling parah (50 teratas)",
       "description": "PromQL:\n  secmetrics_finding_info\n    * on (project, tool, severity) group_left() secmetrics_severity_weight\n\nKenapa perkalian itu perlu: bagi Prometheus, label 'critical' hanyalah teks — tidak lebih besar dari 'low'. Tabel jadi tidak bisa diurutkan menurut keparahan.\n\nSolusinya vector matching: kalikan metrik detail (yang nilainya selalu 1) dengan metrik bobot severity. Deretnya tetap sama, tapi nilainya kini berupa angka bobot, sehingga bisa diurutkan secara numerik. 'group_left()' menandakan sisi kiri adalah sisi 'banyak' — ada ratusan temuan, tapi hanya lima nilai bobot.\n\nDaftar ini sengaja dibatasi 50 temuan untuk menjaga cardinality Prometheus. Angka agregat di panel lain tetap menghitung SELURUH temuan.",
-      "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 21 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 21
+      },
       "targets": [
         {
           "refId": "A",
@@ -560,37 +975,99 @@
         },
         {
           "id": "sortBy",
-          "options": { "fields": {}, "sort": [{ "field": "Bobot", "desc": true }] }
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Bobot",
+                "desc": true
+              }
+            ]
+          }
         }
       ],
       "options": {
         "showHeader": true,
         "cellHeight": "sm",
-        "footer": { "show": false, "reducer": ["sum"], "countRows": false, "fields": "" }
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        }
       },
       "fieldConfig": {
         "defaults": {
-          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "filterable": true },
-          "color": { "mode": "thresholds" },
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "text", "value": null }] }
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Severity" },
+            "matcher": {
+              "id": "byName",
+              "options": "Severity"
+            },
             "properties": [
-              { "id": "custom.width", "value": 110 },
-              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
               {
                 "id": "mappings",
                 "value": [
                   {
                     "type": "value",
                     "options": {
-                      "critical": { "color": "dark-red", "index": 0, "text": "CRITICAL" },
-                      "high": { "color": "red", "index": 1, "text": "HIGH" },
-                      "medium": { "color": "orange", "index": 2, "text": "MEDIUM" },
-                      "low": { "color": "yellow", "index": 3, "text": "LOW" },
-                      "unknown": { "color": "text", "index": 4, "text": "UNKNOWN" }
+                      "critical": {
+                        "color": "dark-red",
+                        "index": 0,
+                        "text": "CRITICAL"
+                      },
+                      "high": {
+                        "color": "red",
+                        "index": 1,
+                        "text": "HIGH"
+                      },
+                      "medium": {
+                        "color": "orange",
+                        "index": 2,
+                        "text": "MEDIUM"
+                      },
+                      "low": {
+                        "color": "yellow",
+                        "index": 3,
+                        "text": "LOW"
+                      },
+                      "unknown": {
+                        "color": "text",
+                        "index": 4,
+                        "text": "UNKNOWN"
+                      }
                     }
                   }
                 ]
@@ -598,27 +1075,57 @@
             ]
           },
           {
-            "matcher": { "id": "byName", "options": "Ada fix di" },
+            "matcher": {
+              "id": "byName",
+              "options": "Ada fix di"
+            },
             "properties": [
               {
                 "id": "mappings",
                 "value": [
                   {
                     "type": "value",
-                    "options": { "none": { "color": "red", "index": 0, "text": "belum ada" } }
+                    "options": {
+                      "none": {
+                        "color": "red",
+                        "index": 0,
+                        "text": "belum ada"
+                      }
+                    }
                   }
                 ]
               },
-              { "id": "custom.cellOptions", "value": { "type": "color-text" } }
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
             ]
           },
           {
-            "matcher": { "id": "byName", "options": "Bobot" },
-            "properties": [{ "id": "custom.width", "value": 80 }]
+            "matcher": {
+              "id": "byName",
+              "options": "Bobot"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
           },
           {
-            "matcher": { "id": "byName", "options": "ID" },
-            "properties": [{ "id": "custom.width", "value": 180 }]
+            "matcher": {
+              "id": "byName",
+              "options": "ID"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 180
+              }
+            ]
           }
         ]
       }
@@ -628,7 +1135,12 @@
       "type": "row",
       "title": "Kepatuhan — CIS Docker Benchmark",
       "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 31 },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 31
+      },
       "panels": []
     },
     {
@@ -636,8 +1148,16 @@
       "type": "gauge",
       "title": "Skor Kepatuhan CIS",
       "description": "PromQL: secmetrics_compliance_score{benchmark=\"cis-docker\"}\n\nPersentase kontrol CIS Docker Benchmark yang lulus.\n\nRUMUS:  100 * pass / (pass + warn)\n\nDocker Bench punya skor bawaannya sendiri (+1 tiap PASS, -1 tiap WARN) yang menghasilkan angka 12 pada mesin ini. Angka itu sengaja TIDAK dipakai karena:\n\n  1. Tidak berbatas — bisa negatif, tidak punya nilai maksimum, jadi tidak bisa jadi gauge 0-100 maupun dibandingkan antar-sistem.\n  2. Tidak bisa ditafsirkan — '12' tidak menjawab pertanyaan auditor: berapa persen kontrol yang lulus?\n  3. Tidak stabil — menambah kontrol baru ke benchmark mengubah skor meski konfigurasi sistem tidak berubah.\n\nStatus INFO dan NOTE dikeluarkan dari pembagi. Docker Bench memakainya untuk kontrol yang tidak bisa diputuskan otomatis (mis. 'pastikan image dipindai berkala'). Menghitungnya sebagai kegagalan akan menghukum sistem atas hal yang belum tentu salah, dan membuat skor mustahil mencapai 100.\n\nCATATAN PENTING soal angka di lingkungan ini: pada Docker Desktop, 'host' yang diaudit adalah VM Linux internal, bukan Windows. Sebagian kontrol karenanya tidak relevan. Skor ini sahih sebagai DEMO dan sebagai garis dasar untuk melihat TREN, tapi jangan dikutip sebagai hasil audit Docker Desktop yang sesungguhnya.",
-      "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
-      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 32 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 0,
+        "y": 32
+      },
       "targets": [
         {
           "refId": "A",
@@ -648,7 +1168,13 @@
         }
       ],
       "options": {
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "showThresholdLabels": false,
         "showThresholdMarkers": true,
         "orientation": "auto"
@@ -659,15 +1185,29 @@
           "min": 0,
           "max": 100,
           "decimals": 1,
-          "color": { "mode": "thresholds" },
+          "color": {
+            "mode": "thresholds"
+          },
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "red", "value": null },
-              { "color": "orange", "value": 60 },
-              { "color": "yellow", "value": 75 },
-              { "color": "green", "value": 90 }
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 60
+              },
+              {
+                "color": "yellow",
+                "value": 75
+              },
+              {
+                "color": "green",
+                "value": 90
+              }
             ]
           }
         },
@@ -679,8 +1219,16 @@
       "type": "bargauge",
       "title": "Kontrol gagal (WARN) per section",
       "description": "PromQL: sum by (section) (secmetrics_compliance_checks{status=\"warn\"})\n\nSkor tunggal memberi tahu SEBERAPA BURUK; panel ini memberi tahu HARUS MULAI DARI MANA.\n\nSection CIS Docker Benchmark:\n  1 Host Configuration            — audit, partisi, kernel\n  2 Docker daemon configuration   — TLS, user namespace, logging\n  3 Daemon configuration files    — kepemilikan & izin file\n  4 Container Images & Build File — base image, HEALTHCHECK, content trust\n  5 Container Runtime             — hak akses container yang sedang berjalan\n  6 Docker Security Operations    — proses operasional\n  7 Docker Swarm Configuration    — hanya relevan bila memakai Swarm\n\nSection 5 adalah yang paling bisa kita kendalikan sendiri dari Compose file (memory limit, read-only rootfs, no-new-privileges). Section 1 dan 2 menyangkut konfigurasi host/daemon yang biasanya milik tim infrastruktur.",
-      "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
-      "gridPos": { "h": 8, "w": 10, "x": 6, "y": 32 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 10,
+        "x": 6,
+        "y": 32
+      },
       "targets": [
         {
           "refId": "A",
@@ -692,7 +1240,13 @@
         }
       ],
       "options": {
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
         "displayMode": "gradient",
         "orientation": "horizontal",
         "showUnfilled": true,
@@ -705,9 +1259,19 @@
           "unit": "short",
           "decimals": 0,
           "min": 0,
-          "color": { "mode": "continuous-YlRd" },
+          "color": {
+            "mode": "continuous-YlRd"
+          },
           "mappings": [],
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "orange", "value": null }] }
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          }
         },
         "overrides": []
       }
@@ -717,8 +1281,16 @@
       "type": "table",
       "title": "Kontrol CIS yang gagal",
       "description": "PromQL: secmetrics_compliance_check_info\n\nDaftar kontrol berstatus WARN, lengkap dengan nomor kontrol CIS-nya. Nomor itu penting: ia bisa langsung dirujuk ke dokumen CIS Docker Benchmark resmi, sehingga temuan di dashboard bisa ditelusuri ke standar yang mendasarinya — persis yang diminta auditor.\n\nBerbeda dari tabel kerentanan di atas, di sini tidak ada kolom severity. CIS tidak memberi peringkat keparahan pada kontrolnya; yang ada hanya lulus atau tidak. Prioritasnya ditentukan oleh konteks organisasi, bukan oleh benchmark.",
-      "datasource": { "type": "prometheus", "uid": "secmetrics-prometheus" },
-      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 32 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "secmetrics-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 32
+      },
       "targets": [
         {
           "refId": "A",
@@ -747,27 +1319,74 @@
               "tool": true,
               "status": true
             },
-            "indexByName": { "check_id": 0, "section": 1 },
-            "renameByName": { "check_id": "Kontrol", "section": "Section" }
+            "indexByName": {
+              "check_id": 0,
+              "section": 1
+            },
+            "renameByName": {
+              "check_id": "Kontrol",
+              "section": "Section"
+            }
           }
         },
-        { "id": "sortBy", "options": { "fields": {}, "sort": [{ "field": "Kontrol" }] } }
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Kontrol"
+              }
+            ]
+          }
+        }
       ],
       "options": {
         "showHeader": true,
         "cellHeight": "sm",
-        "footer": { "show": false, "reducer": ["sum"], "countRows": false, "fields": "" }
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        }
       },
       "fieldConfig": {
         "defaults": {
-          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "filterable": true },
-          "color": { "mode": "thresholds" },
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "text", "value": null }] }
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Kontrol" },
-            "properties": [{ "id": "custom.width", "value": 90 }]
+            "matcher": {
+              "id": "byName",
+              "options": "Kontrol"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
           }
         ]
       }

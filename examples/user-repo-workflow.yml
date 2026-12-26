@@ -1,0 +1,77 @@
+# =============================================================================
+# CONTOH: workflow untuk repo APLIKASI ANDA (bukan repo secMetrics)
+# =============================================================================
+# Salin file ini ke repo aplikasi Anda sebagai:
+#
+#     .github/workflows/security-scan.yml
+#
+# Lalu ubah tiga hal: nama project, nama image, dan (kalau perlu) ruleset
+# Semgrep sesuai bahasa yang dipakai.
+#
+# Aplikasi Anda TIDAK perlu disalin ke folder secMetrics. Yang berpindah adalah
+# metriknya, bukan kodenya.
+# =============================================================================
+
+name: Security Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Scan terjadwal itu wajib, bukan pelengkap: CVE baru diumumkan setiap hari
+  # pada kode yang tidak berubah sama sekali. Pipeline yang hanya jalan saat ada
+  # commit buta terhadap seluruh kelas risiko ini.
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # WAJIB. Tanpa ini Gitleaks hanya melihat snapshot terakhir, dan
+          # secret yang sudah dihapus di commit terbaru -- justru kasus yang
+          # paling berbahaya -- tidak akan terdeteksi.
+          fetch-depth: 0
+
+      # Bangun image aplikasi Anda seperti biasa. Kalau pipeline lain sudah
+      # membangunnya, cukup `docker pull` di sini.
+      - name: Build image
+        run: docker build -t my-app:${{ github.sha }} .
+
+      # -----------------------------------------------------------------------
+      # Inilah satu-satunya bagian secMetrics. Sisanya pipeline Anda sendiri.
+      # -----------------------------------------------------------------------
+      - name: secMetrics scan
+        uses: hamasfaa/secMetrics/.github/actions/secmetrics-scan@main
+        with:
+          project: my-app
+          image: my-app:${{ github.sha }}
+          source-dir: .
+
+          # Sesuaikan dengan bahasa aplikasi Anda.
+          # p/default mencakup semua bahasa; p/python, p/javascript, p/golang
+          # lebih cepat dan lebih sedikit derau.
+          semgrep-config: p/default
+
+          pushgateway-url: ${{ secrets.SECMETRICS_PUSHGATEWAY_URL }}
+          pushgateway-user: ${{ secrets.SECMETRICS_PUSHGATEWAY_USER }}
+          pushgateway-password: ${{ secrets.SECMETRICS_PUSHGATEWAY_PASSWORD }}
+
+          # Mulai dengan "false" selama beberapa minggu pertama.
+          #
+          # Menyalakan gate di hari pertama pada aplikasi yang sudah berjalan
+          # lama hampir selalu langsung memerahkan build karena utang keamanan
+          # yang menumpuk -- dan reaksi tim yang paling mungkin adalah
+          # mematikan gate-nya, bukan memperbaiki temuannya. Kumpulkan datanya
+          # dulu, sepakati ambang batasnya, baru nyalakan.
+          fail-on-critical: "false"

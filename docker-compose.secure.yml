@@ -1,0 +1,49 @@
+# =============================================================================
+# Overlay: ekspos Pushgateway ke internet dengan aman
+# =============================================================================
+# Dipakai saat CI runner (mis. GitHub Actions) perlu mengirim metrik dari luar
+# jaringan Anda. Jalankan bersama compose file utama:
+#
+#     docker compose -f docker-compose.yml -f docker-compose.secure.yml up -d
+#
+# Siapkan dulu kredensialnya:
+#
+#     export SECMETRICS_CI_USER=ci-runner
+#     export SECMETRICS_CI_PASSWORD_HASH="$(docker run --rm caddy:2.10-alpine \
+#         caddy hash-password --plaintext 'password-yang-kuat')"
+#
+# JANGAN pernah mengekspos port 9091 (Pushgateway), 9090 (Prometheus), atau
+# 9093 (Alertmanager) langsung ke internet. Ketiganya tanpa autentikasi.
+# =============================================================================
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    container_name: secmetrics-caddy
+    restart: unless-stopped
+    ports:
+      # Port yang dibuka ke luar. Untuk produksi dengan domain sungguhan,
+      # ganti menjadi "80:80" dan "443:443" agar Caddy bisa menerbitkan
+      # sertifikat TLS otomatis.
+      - "9092:9092"
+    environment:
+      SECMETRICS_CI_USER: ${SECMETRICS_CI_USER:-ci-runner}
+      SECMETRICS_CI_PASSWORD_HASH: ${SECMETRICS_CI_PASSWORD_HASH:?wajib diisi - lihat komentar di atas}
+    volumes:
+      - ./monitoring/caddy/Caddyfile:/etc/caddy/Caddyfile:ro,z
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      pushgateway:
+        condition: service_healthy
+    networks:
+      - secmetrics
+
+  # Setelah proxy aktif, Pushgateway tidak perlu lagi terekspos ke host.
+  # Prometheus tetap menjangkaunya lewat jaringan internal Docker.
+  pushgateway:
+    ports: !override []
+
+volumes:
+  caddy_data:
+  caddy_config:

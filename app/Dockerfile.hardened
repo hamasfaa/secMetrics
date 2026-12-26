@@ -1,0 +1,49 @@
+# =============================================================================
+# Versi HARDENED dari aplikasi yang sama - pembanding langsung untuk demo.
+# =============================================================================
+# Setiap perubahan di bawah dipetakan ke temuan nyata di dashboard:
+#
+#   Dockerfile              ->  Dockerfile.hardened
+#   ------------------------------------------------------------------
+#   python:3.9-slim-buster  ->  python:3.13-slim   (Debian 13, didukung)
+#     Debian 10 sudah EOL dan tidak lagi menerima patch. Satu perubahan
+#     baris ini yang menghapus mayoritas dari 125 CVE tingkat OS.
+#
+#   requirements.txt        ->  requirements-hardened.txt
+#     Paketnya sama persis, versinya mutakhir. Menghapus CVE kategori library.
+#
+#   (tanpa USER)            ->  USER appuser
+#     CIS Docker Benchmark 5.x -- container tidak lagi jalan sebagai root.
+#
+#   (tanpa HEALTHCHECK)     ->  HEALTHCHECK
+#     CIS Docker Benchmark 4.6.
+#
+# Build & scan versi ini dengan:  ./scripts/demo.sh
+# =============================================================================
+
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+COPY requirements-hardened.txt .
+RUN pip install --no-cache-dir -r requirements-hardened.txt
+
+COPY main.py .
+
+# User non-root. Dibuat SETELAH pip install supaya dependency tetap terpasang
+# sebagai root di lokasi sistem, lalu aplikasinya dijalankan tanpa hak root.
+RUN useradd --create-home --uid 10001 appuser \
+    && chown -R appuser:appuser /app
+USER appuser
+
+EXPOSE 8000
+
+# CIS Docker Benchmark 4.6 -- tanpa ini, Docker tidak punya cara mengetahui
+# container masih sehat atau sudah hang.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status==200 else 1)"
+
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

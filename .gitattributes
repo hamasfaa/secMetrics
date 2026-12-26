@@ -1,0 +1,31 @@
+# =============================================================================
+# Normalisasi line ending
+# =============================================================================
+# Masalah yang dicegah: Git di Windows sering dikonfigurasi dengan
+# core.autocrlf=true, yang mengubah LF menjadi CRLF saat checkout. Sebuah shell
+# script dengan CRLF akan gagal di Linux dan di dalam container dengan pesan
+# yang menyesatkan:
+#
+#     /usr/bin/env: 'bash\r': No such file or directory
+#
+# Baris di bawah memaksa file-file ini selalu memakai LF di working directory,
+# apa pun OS dan konfigurasi Git penggunanya.
+# =============================================================================
+
+* text=auto eol=lf
+
+*.sh    text eol=lf
+*.py    text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.json  text eol=lf
+Dockerfile text eol=lf
+*.md    text eol=lf
+
+# PowerShell tetap CRLF -- itu konvensi native-nya di Windows.
+*.ps1   text eol=crlf
+
+# Jangan pernah diutak-atik.
+*.png   binary
+*.jpg   binary
+*.gz    binary

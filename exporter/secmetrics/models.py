@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 SEVERITIES: tuple[str, ...] = ("critical", "high", "medium", "low", "unknown")
 
@@ -41,19 +41,18 @@ def relative_path(path: str) -> str:
     return path.lstrip("/")
 
 
+class ReportFormatError(ValueError):
+    """Isi laporan bukan format yang dikenal, jadi jumlah temuannya tidak diketahui."""
+
+
 @dataclass(frozen=True)
 class ComplianceCheck:
     tool: str
     project: str
     benchmark: str
     check_id: str
-    title: str
     status: str
     section: str
-
-    @property
-    def is_scored(self) -> bool:
-        return self.status in ("pass", "warn")
 
 
 @dataclass(frozen=True)
@@ -62,14 +61,11 @@ class Finding:
     project: str
     severity: str
     identifier: str
-    title: str = ""
 
     target_type: str = "unknown"  # "os" | "library" | "code" | "secret"
     package: str = ""
     installed_version: str = ""
     fixed_version: str = ""
-
-    extra: dict[str, str] = field(default_factory=dict)
 
     @property
     def is_fixable(self) -> bool:
