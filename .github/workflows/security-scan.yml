@@ -82,7 +82,15 @@ jobs:
       - name: Docker Bench
         run: |
           mkdir -p reports
+
+          # Docker CLI bawaan image Docker Bench terlalu tua untuk daemon di
+          # runner, jadi diganti dengan CLI statis dari image resmi Docker.
+          docker create --name docker-cli docker:29-cli
+          docker cp docker-cli:/usr/local/bin/docker "$RUNNER_TEMP/docker-cli"
+          docker rm docker-cli
+
           docker run --rm \
+            -v "$RUNNER_TEMP/docker-cli:/usr/bin/docker:ro" \
             --net host --pid host --userns host \
             --cap-add audit_control \
             -v /etc:/etc:ro \

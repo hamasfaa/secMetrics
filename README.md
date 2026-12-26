@@ -901,10 +901,12 @@ ter-versioning, hilang saat volume dihapus.
 
 Disebutkan sendiri, bukan disembunyikan:
 
-1. **Workflow GitHub Actions belum pernah dijalankan GitHub sungguhan** —
-   file workflow-nya belum di-push. Yang terverifikasi: YAML valid, dan semua perintah
-   `docker run` di dalamnya adalah versi non-Compose dari perintah yang sudah
-   terbukti jalan lokal. Run pertama kemungkinan masih perlu penyesuaian kecil.
+1. **Workflow terbukti di repo ini, belum di repo tim lain.** Run pertama di
+   GitHub mengungkap dua masalah yang tidak terlihat lokal: Docker CLI di image
+   Docker Bench terlalu tua untuk daemon di runner, dan image exporter ikut
+   membawa CVE dari pustaka bawaan `pip`. Pengiriman metrik dari CI ke
+   Pushgateway juga belum pernah diuji, karena butuh server yang bisa dijangkau
+   dari internet.
 
 2. **Skor kepatuhan di Docker Desktop mengaudit VM Linux internal**, bukan
    Windows. Sebagian kontrol tidak relevan (tidak ada systemd host, tidak ada
